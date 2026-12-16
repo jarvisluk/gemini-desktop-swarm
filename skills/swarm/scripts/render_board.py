@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Render a Gemini Desktop Swarm Board (state.json + board.jsonl) into a
 self-contained interactive HTML dashboard faithfully replicating the native
-Antigravity Swarm Board UI (Overview, Board, Members, Graph, Raw).
+Antigravity Swarm Board UI (Overview, Board, Members, Graph, Raw) with
+built-in English / Simplified Chinese i18n switching.
 """
 
 from __future__ import annotations
@@ -9,12 +10,13 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
-<html lang="en">
+<html lang="__HTML_LANG__">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -44,7 +46,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     --sw-line: color-mix(in srgb, var(--sw-fg) 8%, transparent);
     --sw-fill: color-mix(in srgb, var(--sw-fg) 6%, transparent);
     --sw-field: color-mix(in srgb, var(--sw-fg) 4.5%, transparent);
-    --sw-font: var(--font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    --sw-font: var(--font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
     --sw-mono: var(--editor-font-family, "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
     --text-2xs: 11px;
     --text-xs: 12px;
@@ -121,11 +123,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     padding: 14px var(--inline) 0;
     display: flex; flex-direction: column; gap: 2px;
   }
-  .header-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .header-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .swarm-title {
     flex: 1 1 auto; min-width: 0; margin: 0;
     font-size: var(--text-base); font-weight: 600; line-height: 20px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lang-switch {
+    flex: none;
+    display: inline-flex; gap: 2px; padding: 2px;
+    border-radius: var(--r-md); background: var(--sw-fill);
+  }
+  .lang-btn {
+    height: 20px; padding: 0 7px; border: 0; border-radius: var(--r-sm);
+    background: transparent; color: var(--sw-fg-muted);
+    font-size: var(--text-2xs); font-weight: 500; line-height: 1;
+  }
+  .lang-btn.on {
+    background: var(--sw-bg); color: var(--sw-fg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   }
   .live {
     flex: none;
@@ -463,17 +479,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <header class="header">
       <div class="header-row">
         <h1 id="swarm-title" class="swarm-title"></h1>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        </div>
         <span id="live" class="live" role="status">
           <span class="live-dot" aria-hidden="true"></span>
           <span id="live-label">Live</span>
         </span>
       </div>
       <nav class="tabs" role="tablist" aria-label="Swarm views">
-        <button type="button" role="tab" data-tab="overview" class="tab active" aria-selected="true">Overview</button>
-        <button type="button" role="tab" data-tab="feed" class="tab" aria-selected="false">Board<span id="tab-count-feed" class="tab-count"></span></button>
-        <button type="button" role="tab" data-tab="members" class="tab" aria-selected="false">Members<span id="tab-count-members" class="tab-count"></span></button>
-        <button type="button" role="tab" data-tab="graph" class="tab" aria-selected="false">Graph</button>
-        <button type="button" role="tab" data-tab="raw" class="tab" aria-selected="false">Raw</button>
+        <button type="button" role="tab" data-tab="overview" class="tab active" aria-selected="true"><span data-i18n="tab_overview">Overview</span></button>
+        <button type="button" role="tab" data-tab="feed" class="tab" aria-selected="false"><span data-i18n="tab_feed">Board</span><span id="tab-count-feed" class="tab-count"></span></button>
+        <button type="button" role="tab" data-tab="members" class="tab" aria-selected="false"><span data-i18n="tab_members">Members</span><span id="tab-count-members" class="tab-count"></span></button>
+        <button type="button" role="tab" data-tab="graph" class="tab" aria-selected="false"><span data-i18n="tab_graph">Graph</span></button>
+        <button type="button" role="tab" data-tab="raw" class="tab" aria-selected="false"><span data-i18n="tab_raw">Raw</span></button>
       </nav>
     </header>
 
@@ -482,20 +502,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <section id="tab-overview" class="tab-body active" role="tabpanel">
         <div class="o2">
           <div class="o2-goal">
-            <div class="o2-glbl">Goal</div>
+            <div class="o2-glbl" data-i18n="goal">Goal</div>
             <b id="ov-goal-title"></b>
             <p id="ov-goal-line"></p>
           </div>
 
           <div id="ov-attention-wrap" class="o2-br hidden">
-            <div class="o2-br-h"><i></i><span>Needs attention</span></div>
+            <div class="o2-br-h"><i></i><span data-i18n="needs_attention">Needs attention</span></div>
             <div id="ov-attention"></div>
           </div>
 
           <div class="o2-run">
             <div class="o2-runh">
               <span class="o2-rundot"></span>
-              <b>Workstreams</b>
+              <b data-i18n="workstreams">Workstreams</b>
               <em id="ov-ws-count"></em>
               <span id="ov-phase" class="o2-runph"></span>
             </div>
@@ -531,8 +551,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div id="channel-tabs" class="channel-tabs hidden"></div>
           <div id="filters" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
             <div class="toolbar-row">
-              <span class="select"><select id="f-agent"><option value="">From anyone</option></select></span>
-              <span class="select"><select id="f-tag"><option value="">All tags</option></select></span>
+              <span class="select"><select id="f-agent"></select></span>
+              <span class="select"><select id="f-tag"></select></span>
             </div>
             <div id="agents" class="agents"></div>
           </div>
@@ -562,13 +582,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               </button>
             </div>
             <input id="replay-slider" class="slider" type="range" min="1" max="1" value="1" />
-            <button id="replay-live" type="button" class="pill-btn on"><span class="live-dot"></span>Live</button>
+            <button id="replay-live" type="button" class="pill-btn on"><span class="live-dot"></span><span data-i18n="live">Live</span></button>
           </div>
           <div class="player-row">
             <span id="replay-label" class="replay-label"></span>
             <span class="spacer"></span>
             <label class="switch">
-              <input type="checkbox" id="g-all" /><span class="switch-track"></span><span>Expand @all</span>
+              <input type="checkbox" id="g-all" /><span class="switch-track"></span><span data-i18n="expand_all">Expand @all</span>
             </label>
             <span class="select sm"><select id="replay-speed">
               <option value="0.5">0.5×</option>
@@ -580,9 +600,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <svg id="graph" class="graph" viewBox="0 0 740 340"></svg>
         <div class="graph-legend">
-          <span>Solid arrow: @mention (width = count)</span>
-          <span>Dashed arrow: via @all</span>
-          <span>Bold border: active in selected #seq</span>
+          <span data-i18n="legend_mention">Solid arrow: @mention (width = count)</span>
+          <span data-i18n="legend_all">Dashed arrow: via @all</span>
+          <span data-i18n="legend_hot">Bold border: active in selected #seq</span>
         </div>
         <div id="replay-caption" class="replay-caption"></div>
       </section>
@@ -595,7 +615,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <button type="button" data-raw="board" class="raw-btn">board.jsonl</button>
           </div>
           <span class="spacer"></span>
-          <button id="raw-copy" type="button" class="ghost-btn">Copy</button>
+          <button id="raw-copy" type="button" class="ghost-btn" data-i18n="copy">Copy</button>
         </div>
         <pre id="raw" class="raw"></pre>
       </section>
@@ -606,10 +626,106 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 const DATA = __DATA_JSON__;
 const state = DATA.state;
 const posts = DATA.posts;
+
+const I18N = {
+  en: {
+    live: "Live",
+    done: "Done",
+    tab_overview: "Overview",
+    tab_feed: "Board",
+    tab_members: "Members",
+    tab_graph: "Graph",
+    tab_raw: "Raw",
+    goal: "Goal",
+    needs_attention: "Needs attention",
+    workstreams: "Workstreams",
+    no_workstreams: "No workstreams registered yet.",
+    no_done_workstreams: "No completed workstreams yet.",
+    ws_progress: (done, total) => `<b>${done}</b> of <b>${total}</b> workstreams done`,
+    posts_updated: (n, ts) => `${n} posts · updated ${ts}`,
+    search_placeholder: "Search posts, @member, #seq",
+    filters: "Filters",
+    all: "All",
+    from_anyone: "From anyone",
+    from_member: a => `From @${a}`,
+    all_tags: "All tags",
+    no_posts: "No matching board posts.",
+    no_posts_yet: "No posts yet.",
+    ref_prefix: r => `ref #${r}`,
+    last_seq: s => `last #${s}`,
+    replay_start: "Start",
+    replay_prev: "Previous",
+    replay_play: "Play / pause",
+    replay_next: "Next",
+    expand_all: "Expand @all",
+    replay_label: (cur, total) => `Post #${cur} of ${total}`,
+    legend_mention: "Solid arrow: @mention (width = count)",
+    legend_all: "Dashed arrow: via @all",
+    legend_hot: "Bold border: active in selected #seq",
+    copy: "Copy",
+    copied: "Copied",
+    states: {
+      working: "working", waiting: "waiting", blocked: "blocked",
+      done: "done", retired: "retired", active: "active",
+      queued: "queued", review: "review", failed: "failed"
+    }
+  },
+  zh: {
+    live: "运行中",
+    done: "已完成",
+    tab_overview: "概览",
+    tab_feed: "消息板",
+    tab_members: "成员",
+    tab_graph: "关系图",
+    tab_raw: "原始数据",
+    goal: "目标",
+    needs_attention: "需要关注",
+    workstreams: "工作流",
+    no_workstreams: "暂未登记工作流。",
+    no_done_workstreams: "暂无已完成的工作流。",
+    ws_progress: (done, total) => `已完成 <b>${done}</b> / <b>${total}</b> 个工作流`,
+    posts_updated: (n, ts) => `${n} 条动态 · 更新于 ${ts}`,
+    search_placeholder: "搜索消息、@成员、#编号",
+    filters: "筛选",
+    all: "全部",
+    from_anyone: "全部成员",
+    from_member: a => `来自 @${a}`,
+    all_tags: "全部标签",
+    no_posts: "没有匹配的消息。",
+    no_posts_yet: "暂无消息。",
+    ref_prefix: r => `引用 #${r}`,
+    last_seq: s => `最新 #${s}`,
+    replay_start: "回到开头",
+    replay_prev: "上一条",
+    replay_play: "播放 / 暂停",
+    replay_next: "下一条",
+    expand_all: "展开 @all",
+    replay_label: (cur, total) => `第 #${cur} / ${total} 条消息`,
+    legend_mention: "实线箭头：@定向消息（线宽 = 次数）",
+    legend_all: "虚线箭头：@all 广播",
+    legend_hot: "加粗边框：当前 #seq 活跃成员",
+    copy: "复制",
+    copied: "已复制",
+    states: {
+      working: "进行中", waiting: "待命", blocked: "阻塞",
+      done: "已完成", retired: "已停用", active: "活跃",
+      queued: "排队中", review: "验收中", failed: "失败"
+    }
+  }
+};
+
+let lang = DATA.lang || "en";
+try {
+  const saved = localStorage.getItem("swarm_board_lang");
+  if (saved === "en" || saved === "zh") lang = saved;
+} catch {}
 let activeChannel = "";
 let hiddenAgents = new Set();
 let rawMode = "state";
 let playTimer = null;
+
+function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
+function stateLabel(st) { return (I18N[lang].states && I18N[lang].states[st]) || st; }
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -623,15 +739,33 @@ function shortTime(ts) {
   return m ? m[1] : ts;
 }
 
+function applyStaticI18n() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    btn.classList.toggle("on", btn.dataset.lang === lang);
+  });
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const val = t(el.dataset.i18n);
+    if (typeof val === "string") el.textContent = val;
+  });
+  document.getElementById("f-search").placeholder = t("search_placeholder");
+  document.getElementById("f-toggle").title = t("filters");
+  document.getElementById("replay-start").title = t("replay_start");
+  document.getElementById("replay-back").title = t("replay_prev");
+  document.getElementById("replay-play").title = t("replay_play");
+  document.getElementById("replay-fwd").title = t("replay_next");
+}
+
 function renderHeader() {
   document.getElementById("swarm-title").textContent = state.title || "Swarm";
   const live = document.getElementById("live");
   const liveLbl = document.getElementById("live-label");
   if (state.status === "done") {
     live.classList.add("done");
-    liveLbl.textContent = "Done";
+    liveLbl.textContent = t("done");
   } else {
-    liveLbl.textContent = "Live";
+    live.classList.remove("done");
+    liveLbl.textContent = t("live");
   }
   document.getElementById("tab-count-feed").textContent = posts.length ? String(posts.length) : "";
   const mCount = Object.keys(state.members || {}).length;
@@ -662,7 +796,7 @@ function renderOverview() {
   document.getElementById("ov-ws-count").textContent = `${wsList.length}`;
   const wsEl = document.getElementById("ov-ws-list");
   if (!wsList.length) {
-    wsEl.innerHTML = `<li class="o2-runrow"><span class="o2-runnote">No workstreams registered yet.</span></li>`;
+    wsEl.innerHTML = `<li class="o2-runrow"><span class="o2-runnote">${esc(t("no_workstreams"))}</span></li>`;
   } else {
     wsEl.innerHTML = wsList.map(ws => `
       <li class="o2-runrow">
@@ -670,7 +804,7 @@ function renderOverview() {
         <div class="o2-runmain">
           <div class="o2-runtop">
             <span class="o2-runt">${esc(ws.title)}</span>
-            <span class="o2-wchip">${esc(ws.state)}</span>
+            <span class="o2-wchip">${esc(stateLabel(ws.state))}</span>
             ${(ws.owners || []).map(o => `<span class="o2-wchip">@${esc(o)}</span>`).join("")}
             <span class="msg-channel">#${esc(ws.channel || "main")}</span>
           </div>
@@ -684,22 +818,22 @@ function renderOverview() {
   const pct = total ? doneWs.length / total : (state.status === "done" ? 1 : 0);
   const circ = 50.26;
   document.getElementById("ov-ring-done").setAttribute("stroke-dasharray", `${(pct * circ).toFixed(1)} ${circ}`);
-  document.getElementById("ov-prog-text").innerHTML = `<b>${doneWs.length}</b> of <b>${total}</b> workstreams done`;
-  document.getElementById("ov-prog-right").textContent = `${posts.length} posts · updated ${shortTime(state.updated_at)}`;
+  document.getElementById("ov-prog-text").innerHTML = t("ws_progress")(doneWs.length, total);
+  document.getElementById("ov-prog-right").textContent = t("posts_updated")(posts.length, shortTime(state.updated_at));
   document.getElementById("ov-prog-body").innerHTML = doneWs.length
-    ? doneWs.map(w => `<div style="padding:4px 0;font-size:12.5px;">✓ <b>${esc(w.title)}</b> <span style="color:var(--sw-fg-muted)">— ${esc(w.note || "done")}</span></div>`).join("")
-    : `<div style="font-size:12.5px;color:var(--sw-fg-muted);">No completed workstreams yet.</div>`;
+    ? doneWs.map(w => `<div style="padding:4px 0;font-size:12.5px;">✓ <b>${esc(w.title)}</b> <span style="color:var(--sw-fg-muted)">— ${esc(w.note || stateLabel("done"))}</span></div>`).join("")
+    : `<div style="font-size:12.5px;color:var(--sw-fg-muted);">${esc(t("no_done_workstreams"))}</div>`;
 }
 
-function initBoardControls() {
+function renderBoardControls() {
   const channels = Object.keys(state.channels || { main: {} });
   const chBar = document.getElementById("channel-tabs");
   if (channels.length > 1) {
     chBar.classList.remove("hidden");
     const counts = {};
     posts.forEach(p => { counts[p.channel] = (counts[p.channel] || 0) + 1; });
-    chBar.innerHTML = [`<button class="channel-tab on" data-ch="">All <span class="tab-count">${posts.length}</span></button>`]
-      .concat(channels.map(c => `<button class="channel-tab" data-ch="${esc(c)}">#${esc(c)} <span class="tab-count">${counts[c] || 0}</span></button>`))
+    chBar.innerHTML = [`<button class="channel-tab ${activeChannel === "" ? "on" : ""}" data-ch="">${esc(t("all"))} <span class="tab-count">${posts.length}</span></button>`]
+      .concat(channels.map(c => `<button class="channel-tab ${activeChannel === c ? "on" : ""}" data-ch="${esc(c)}">#${esc(c)} <span class="tab-count">${counts[c] || 0}</span></button>`))
       .join("");
     chBar.querySelectorAll(".channel-tab").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -711,24 +845,23 @@ function initBoardControls() {
   }
 
   const agSel = document.getElementById("f-agent");
+  const curAgent = agSel.value;
   const agents = Object.keys(state.members || {});
-  agents.forEach(a => {
-    const o = document.createElement("option");
-    o.value = a; o.textContent = `From @${a}`;
-    agSel.appendChild(o);
-  });
+  agSel.innerHTML = `<option value="">${esc(t("from_anyone"))}</option>` +
+    agents.map(a => `<option value="${esc(a)}">${esc(t("from_member")(a))}</option>`).join("");
+  agSel.value = curAgent;
 
   const tagSel = document.getElementById("f-tag");
-  Array.from(new Set(posts.map(p => p.tag))).sort().forEach(t => {
-    const o = document.createElement("option");
-    o.value = t; o.textContent = `[${t}]`;
-    tagSel.appendChild(o);
-  });
+  const curTag = tagSel.value;
+  tagSel.innerHTML = `<option value="">${esc(t("all_tags"))}</option>` +
+    Array.from(new Set(posts.map(p => p.tag))).sort().map(tg => `<option value="${esc(tg)}">[${esc(tg)}]</option>`).join("");
+  tagSel.value = curTag;
 
   const chipsEl = document.getElementById("agents");
   chipsEl.innerHTML = agents.map(a => {
     const m = state.members[a];
-    return `<button type="button" class="chip" data-agent="${esc(a)}"><span class="status-dot ${esc(m.state)}"></span>${esc(a)}</button>`;
+    const dim = hiddenAgents.has(a) ? " dim" : "";
+    return `<button type="button" class="chip${dim}" data-agent="${esc(a)}"><span class="status-dot ${esc(m.state)}"></span>${esc(a)}</button>`;
   }).join("");
   chipsEl.querySelectorAll(".chip").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -737,15 +870,6 @@ function initBoardControls() {
       btn.classList.toggle("dim", hiddenAgents.has(a));
       renderFeed();
     });
-  });
-
-  document.getElementById("f-toggle").addEventListener("click", e => {
-    const box = document.getElementById("filters");
-    const open = box.classList.toggle("hidden") === false;
-    e.currentTarget.setAttribute("aria-expanded", String(open));
-  });
-  ["f-search", "f-agent", "f-tag"].forEach(id => {
-    document.getElementById(id).addEventListener("input", renderFeed);
   });
 }
 
@@ -767,7 +891,7 @@ function renderFeed() {
 
   const el = document.getElementById("feed");
   if (!list.length) {
-    el.innerHTML = `<div class="empty-state">No matching board posts.</div>`;
+    el.innerHTML = `<div class="empty-state">${esc(t("no_posts"))}</div>`;
     return;
   }
   el.innerHTML = list.map(p => `
@@ -779,7 +903,7 @@ function renderFeed() {
           <span class="ref seq-ref">#${p.seq}</span>
           ${p.channel && p.channel !== "main" ? `<span class="msg-channel">#${esc(p.channel)}</span>` : ""}
           <span class="tag-pill ${esc(p.tag)}">[${esc(p.tag)}]</span>
-          ${(p.refs || []).map(r => `<span class="ref seq-ref">ref #${r}</span>`).join("")}
+          ${(p.refs || []).map(r => `<span class="ref seq-ref">${esc(t("ref_prefix")(r))}</span>`).join("")}
         </div>
         <span class="ts">${esc(shortTime(p.ts))}</span>
       </div>
@@ -798,12 +922,12 @@ function renderMembers() {
           <span class="status-dot ${esc(m.state)}"></span>
           <span class="member-name ${esc(m.state)}">${esc(m.name)}</span>
           <span class="member-role">${esc(m.role)}</span>
-          <span class="o2-wchip">${esc(m.state)}</span>
+          <span class="o2-wchip">${esc(stateLabel(m.state))}</span>
           <span class="msg-channel">#${esc(m.channel || "main")}</span>
         </div>
         <div class="member-note">${esc(m.note || "")}</div>
         <div class="member-tags">
-          ${m.last_seq ? `<span class="ref seq-ref">last #${m.last_seq}</span>` : ""}
+          ${m.last_seq ? `<span class="ref seq-ref">${esc(t("last_seq")(m.last_seq))}</span>` : ""}
           ${(m.owns || []).map(o => `<code>${esc(o)}</code>`).join("")}
         </div>
       </div>
@@ -827,8 +951,8 @@ function renderGraph(maxSeq) {
   const edges = {};
   visible.forEach(p => {
     if (p.to === "all" && expandAll) {
-      names.filter(n => n !== p.from).forEach(t => {
-        const k = `${p.from}|${t}|1`;
+      names.filter(n => n !== p.from).forEach(to => {
+        const k = `${p.from}|${to}|1`;
         edges[k] = (edges[k] || 0) + 1;
       });
     } else if (pos[p.from] && pos[p.to] && p.from !== p.to) {
@@ -870,10 +994,10 @@ function renderGraph(maxSeq) {
   });
   svg.innerHTML = out;
 
-  document.getElementById("replay-label").textContent = `Post #${maxSeq} of ${posts.length}`;
+  document.getElementById("replay-label").textContent = t("replay_label")(maxSeq, posts.length);
   document.getElementById("replay-caption").innerHTML = cur
     ? `<strong>${esc(cur.from)}</strong> → <span class="mention">@${esc(cur.to)}</span> <span class="ref seq-ref">#${cur.seq}</span> <span class="tag-pill ${esc(cur.tag)}">[${esc(cur.tag)}]</span><div style="margin-top:4px;">${esc(cur.text)}</div>`
-    : "No posts yet.";
+    : esc(t("no_posts_yet"));
 }
 
 function renderRaw() {
@@ -885,7 +1009,27 @@ function renderRaw() {
   }
 }
 
+function renderAll() {
+  applyStaticI18n();
+  renderHeader();
+  renderOverview();
+  renderBoardControls();
+  renderFeed();
+  renderMembers();
+  const slider = document.getElementById("replay-slider");
+  renderGraph(Number(slider.value) || posts.length);
+  renderRaw();
+}
+
 function bindEvents() {
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      lang = btn.dataset.lang === "zh" ? "zh" : "en";
+      try { localStorage.setItem("swarm_board_lang", lang); } catch {}
+      renderAll();
+    });
+  });
+
   document.querySelectorAll(".tab").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab").forEach(b => { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
@@ -894,6 +1038,15 @@ function bindEvents() {
       btn.setAttribute("aria-selected", "true");
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
     });
+  });
+
+  document.getElementById("f-toggle").addEventListener("click", e => {
+    const box = document.getElementById("filters");
+    const open = box.classList.toggle("hidden") === false;
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+  });
+  ["f-search", "f-agent", "f-tag"].forEach(id => {
+    document.getElementById(id).addEventListener("input", renderFeed);
   });
 
   document.getElementById("ov-prog-toggle").addEventListener("click", e => {
@@ -942,28 +1095,34 @@ function bindEvents() {
 
   document.getElementById("raw-copy").addEventListener("click", async e => {
     const text = document.getElementById("raw").textContent;
-    try { await navigator.clipboard.writeText(text); e.currentTarget.textContent = "Copied"; setTimeout(() => { e.currentTarget.textContent = "Copy"; }, 1200); } catch {}
+    try {
+      await navigator.clipboard.writeText(text);
+      e.currentTarget.textContent = t("copied");
+      setTimeout(() => { e.currentTarget.textContent = t("copy"); }, 1200);
+    } catch {}
   });
 }
 
-renderHeader();
-renderOverview();
-initBoardControls();
-renderFeed();
-renderMembers();
-renderGraph(posts.length);
-renderRaw();
 bindEvents();
+renderAll();
 </script>
 </body>
 </html>
 """
 
 
+def detect_lang(state: dict[str, Any], requested: str) -> str:
+    if requested in ("en", "zh"):
+        return requested
+    sample = f"{state.get('title', '')} {state.get('goal', '')}"
+    return "zh" if re.search(r"[\u4e00-\u9fff]", sample) else "en"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render Swarm Board HTML for Gemini Desktop Canvas.")
     parser.add_argument("--dir", required=True, help="Swarm directory containing state.json and board.jsonl")
     parser.add_argument("--out", required=True, help="Output HTML file path")
+    parser.add_argument("--lang", choices=["auto", "en", "zh"], default="auto", help="Initial UI language (default: auto)")
     args = parser.parse_args()
 
     swarm_dir = Path(args.dir).expanduser().resolve()
@@ -976,9 +1135,11 @@ def main() -> None:
             if line:
                 posts.append(json.loads(line))
 
-    payload = json.dumps({"state": state, "posts": posts}, ensure_ascii=False).replace("</", "<\\/")
+    resolved_lang = detect_lang(state, args.lang)
+    payload = json.dumps({"state": state, "posts": posts, "lang": resolved_lang}, ensure_ascii=False).replace("</", "<\\/")
     rendered = (
         HTML_TEMPLATE
+        .replace("__HTML_LANG__", "zh-CN" if resolved_lang == "zh" else "en")
         .replace("__TITLE__", html.escape(state.get("title", "Swarm")))
         .replace("__DATA_JSON__", payload)
     )
@@ -986,7 +1147,7 @@ def main() -> None:
     out_path = Path(args.out).expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(rendered, encoding="utf-8")
-    print(json.dumps({"ok": True, "out": str(out_path), "posts": len(posts)}, ensure_ascii=False))
+    print(json.dumps({"ok": True, "out": str(out_path), "posts": len(posts), "lang": resolved_lang}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
