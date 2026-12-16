@@ -16,7 +16,7 @@ Antigravity 内置的 `/swarm` 插件强依赖引擎专属工具（`swarm`、`po
 | `post_message` / `read_board` / `#seq` | `scripts/swarm_board.py` 维护持久化 `state.json` + `board.jsonl`（递增 `#seq`、频道与状态标签） |
 | `swarm_wait` 零 Token 休眠 | 事件驱动子代理唤醒（零轮询），按批次统一回收并更新看板 |
 | Sidecar `swarm_board` 实时看板 | `scripts/render_board.py` 生成单文件离线 HTML 看板并在 **Canvas** 展示，1:1 复刻 Antigravity 原版单色 Hub 风格（`Overview` / `Board` / `Members` / `Graph` 时间轴回放 / `Raw` 检查器） |
-| `native_swarm_sizing` / `coordination` | 内置 `Solo` / `Focused (1+1)` / `Standard (2-5 + Verifier)` 智能分级，避免无意义扇出与阻塞式前置 scout |
+| `native_swarm_sizing` / `coordination` | 内置高并发分级（`Solo` / `Focused 2-3+1` / `Standard 5-8 + 1-2 Verifiers` / `Large 8-12+ + 2-3 Verifiers`），默认 Wave-1 宽扇出并避免阻塞式前置 scout |
 | `workspace:"share"` 文件隔离 | Connected Folders 严格文件所有权边界 + Git 仓库 `git worktree` 并行开发与主控合并 |
 | `swarm_narrator` / `swarm_monitor` | 零额外 Token 消耗的确定性脚本 + 上下文压缩与停滞恢复协议 |
 

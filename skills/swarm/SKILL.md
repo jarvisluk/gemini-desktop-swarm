@@ -11,7 +11,7 @@ Run a coordinated team of parallel specialist subagents in Gemini Desktop. You a
 
 - Broad software engineering tasks spanning 2 or more independent modules, packages, or test suites.
 - Multi-track research, competitive analysis, or due diligence where independent sources can be investigated in parallel.
-- Competitive "horse-racing" builds (e.g., generating 3 to 5 distinct UI designs or technical proposals in parallel and selecting the strongest).
+- Competitive "horse-racing" builds (e.g., generating 5 to 8 distinct UI designs or technical proposals in parallel and selecting the strongest).
 - Complex deliverables (reports, spreadsheets, decks, multi-file apps) where parallel production plus an independent Verifier improves accuracy.
 - Any request where the user explicitly asks for a swarm, multi-agent team, or parallel workers.
 
@@ -21,7 +21,7 @@ Do **not** force a swarm onto a quick factual lookup, a single-file fix, or tigh
 
 Because Gemini Desktop subagents report privately to the Coordinator (they cannot message each other directly or spawn nested subagents), this skill recreates the full swarm workflow with four native primitives:
 
-1. **Parallel Workers (`invoke_subagent`)**: Spawn 2 to 5 named specialist subagents concurrently in a single turn. Use `send_message` to steer, follow up, or assign a second slice to an existing subagent instead of spawning duplicates.
+1. **Parallel Workers (`invoke_subagent`)**: Spawn 4 to 12+ named specialist subagents concurrently in a single turn, defaulting to wide parallel fan-out whenever work decomposes into independent slices. Use `send_message` to steer, follow up, or assign a second slice to an existing subagent instead of spawning duplicates.
 2. **Zero-Polling Event Loop (`conversations:list` + `conversations:read`)**: After dispatching workers, do not poll. End your turn (or finish brief independent work) and wait for wakeup notifications. On wakeup, call `conversations:list(only_return_subagents=true)` once to inspect all subagents, then batch `conversations:read` on completed ones.
 3. **File-Backed Shared Board (`scripts/swarm_board.py`)**: Maintain persistent state in `<swarm_dir>/state.json` and `<swarm_dir>/board.jsonl` with sequential `#seq` IDs, tags (`[checkpoint]`, `[done]`, `[blocked]`, `[review]`), and channels. This preserves swarm memory across turns and context compaction.
 4. **Live Canvas Dashboard (`scripts/render_board.py`)**: Render `state.json` + `board.jsonl` into a self-contained HTML Swarm Board (Overview goal/threads, Roster status, chronological Board feed, and Handoff Graph) and display it in Gemini Desktop Canvas via `google:show_file`.
@@ -40,11 +40,12 @@ Your job is scoping, briefing, judging verification evidence, integrating ready 
 
 ### 3. Size the Swarm Cleanly
 
-Honor any explicit user request on worker count or roles. Otherwise pick the leanest mode that fits:
+Honor any explicit user request on worker count or roles. Otherwise default to **high-concurrency parallel fan-out** whenever work decomposes into independent slices:
 
 - **Solo (no swarm)**: Single-file change, tightly coupled refactor, or quick question. Handle directly.
-- **Focused (1 Author + 1 Verifier)**: Medium single-track build or high-stakes audit where independent verification matters.
-- **Standard Swarm (2 to 5 Parallel Slices + 1 Verifier)**: Broad tasks that split cleanly across files, research tracks, or competing proposals. Aim for 1 Verifier per 2 to 4 Authors.
+- **Focused (2 to 3 Authors + 1 Verifier)**: Medium build or targeted audit with a few clean slices.
+- **Standard Swarm (5 to 8 Parallel Slices + 1 to 2 Verifiers)**: Default for multi-module coding, multi-track research, competitive horse-racing, or rich deliverables. Split work finely so every independent module, source, or option gets its own dedicated worker.
+- **Large Swarm (8 to 12+ Parallel Slices + 2 to 3 Verifiers)**: Broad codebase audits, deep multi-angle research, large refactors, or big parallel deliverable pipelines. Group verification by domain (aim for 1 Verifier per 3 to 4 Authors) and dispatch all independent slices in Wave 1 rather than trickling them out.
 
 Never assign two authors to edit the same file. Design file ownership boundaries before dispatching.
 

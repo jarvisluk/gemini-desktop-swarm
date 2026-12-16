@@ -16,7 +16,7 @@ Google Antigravity's built-in `/swarm` plugin relies on Antigravity-only engine 
 | `post_message` / `read_board` / `#seq` | File-backed `state.json` + `board.jsonl` managed by `scripts/swarm_board.py` with monotonic `#seq` IDs, tags, and channels |
 | `swarm_wait` zero-token sleep | Event-driven subagent wakeups (zero polling) with batch transcript reconciliation |
 | Sidecar `swarm_board` live UI | Self-contained HTML dashboard (`scripts/render_board.py`) rendered in **Canvas**, faithfully replicating Antigravity's monochrome Hub UI (`Overview`, `Board`, `Members`, `Graph` with step replay, and `Raw` inspector) |
-| `native_swarm_sizing` & coordination | Built-in sizing rules (`Solo` / `Focused 1+1` / `Standard 2-5 + Verifier`) to prevent wasted fan-out and blocking scout phases |
+| `native_swarm_sizing` & coordination | High-concurrency sizing tiers (`Solo` / `Focused 2-3+1` / `Standard 5-8 + 1-2 Verifiers` / `Large 8-12+ + 2-3 Verifiers`) with Wave-1 fan-out and zero blocking scout phases |
 | `workspace:"share"` isolation | Disjoint file ownership for Connected Folders + `git worktree` isolation for parallel repo builds |
 | `swarm_narrator` / `swarm_monitor` | Zero-extra-token deterministic board scripts + context-compaction and stall recovery protocols |
 
