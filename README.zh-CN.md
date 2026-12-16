@@ -116,7 +116,7 @@ open "$TMP_SWARM/swarm_board.html"
 
 ## 相关项目
 
-- **[Pebble](https://github.com/jarvisluk/pebble)** — 本地优先的分布式多 Agent 编排器，通过纯 Go QUIC Mesh 与原生 macOS / iOS / Android / Web 客户端，零重复计费复用已有的 Claude Code、Codex、OpenCode、Antigravity 等 10 款 AI 编程工具订阅。
+- **[Pebble Bot](https://github.com/jarvisluk/Pebble-Bot)**（[项目主页](https://jarvisluk.github.io/Pebble-Bot/)）— 本地优先的分布式多 Agent 编排器，通过纯 Go QUIC Mesh 与原生 macOS / iOS / Android / Web 客户端，零重复计费复用已有的 Claude Code、Codex、OpenCode、Antigravity 等 10 款 AI 编程工具订阅。
 
 ## 开源协议
 

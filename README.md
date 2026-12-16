@@ -116,7 +116,7 @@ open "$TMP_SWARM/swarm_board.html"
 
 ## Related Projects
 
-- **[Pebble](https://github.com/jarvisluk/pebble)** — Local-first distributed multi-agent orchestrator across macOS, iOS, Android, and Web over a Pure-Go QUIC mesh, reusing your existing Claude Code, Codex, OpenCode, Antigravity, and 10 AI coding harnesses with zero duplicate billing.
+- **[Pebble Bot](https://github.com/jarvisluk/Pebble-Bot)** ([Homepage](https://jarvisluk.github.io/Pebble-Bot/)) — Local-first distributed multi-agent orchestrator across macOS, iOS, Android, and Web over a Pure-Go QUIC mesh, reusing your existing Claude Code, Codex, OpenCode, Antigravity, and 10 AI coding harnesses with zero duplicate billing.
 
 ## License
 
