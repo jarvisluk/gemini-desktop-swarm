@@ -2,7 +2,7 @@
 
 [English](./README.md) | **简体中文**
 
-将 Google Antigravity 原生 `/swarm` 的多 Agent 协作体验完整移植到 **Gemini Desktop**（macOS / Web / Mobile Tasks），深度结合原生并发子代理（Subagents）、文件持久化 `#seq` 共享消息板、独立 Verifier 交叉验收，以及在 **Canvas** 侧栏直接渲染的复刻版交互式 Swarm 看板。
+将 Google Antigravity 原生 `/swarm` 的多 Agent 协作体验完整移植到 **Gemini Desktop 与 Gemini 网页端**（`gemini.google.com` / macOS / Mobile Tasks），支持 5–12+ 高并发原生子代理（Subagents）、文件持久化 `#seq` 共享消息板、独立 Verifier 交叉验收，以及在 **Canvas** 侧栏渲染的中英文双语交互式 Swarm 看板。
 
 ## 为什么做这个项目
 
