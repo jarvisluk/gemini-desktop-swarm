@@ -4,6 +4,22 @@
 
 Bring Google Antigravity's native `/swarm` multi-agent orchestration workflow to **Gemini Desktop** (macOS, Web, and Mobile Tasks), complete with parallel specialist subagents, a file-backed `#seq` message board, independent peer verification, and a live interactive HTML Swarm Board rendered directly in **Canvas**.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/board-graph-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/board-overview-light.png">
+    <img src="docs/assets/board-overview-light.png" alt="Gemini Desktop Swarm Board — Overview and Graph Replay" width="100%">
+  </picture>
+</p>
+
+<details>
+<summary>Preview: Dark Mode Graph Replay &amp; Simplified Chinese UI (EN / 中文 live toggle)</summary>
+<p align="center">
+  <img src="docs/assets/board-graph-dark.png" alt="Swarm Board Graph Replay in Dark Mode" width="49%">
+  <img src="docs/assets/board-zh-feed.png" alt="Swarm Board Feed in Simplified Chinese" width="49%">
+</p>
+</details>
+
 ## Why This Exists
 
 Google Antigravity's built-in `/swarm` plugin relies on Antigravity-only engine tools (`swarm`, `post_message`, `read_board`, `swarm_wait`) and a local Node.js Sidecar UI (`swarm_board`), so it cannot be installed directly into Gemini Desktop.
@@ -97,6 +113,10 @@ python3 skills/swarm/scripts/render_board.py \
 
 open "$TMP_SWARM/swarm_board.html"
 ```
+
+## Related Projects
+
+- **[Pebble](https://github.com/jarvisluk/pebble)** — Local-first distributed multi-agent orchestrator across macOS, iOS, Android, and Web over a Pure-Go QUIC mesh, reusing your existing Claude Code, Codex, OpenCode, Antigravity, and 10 AI coding harnesses with zero duplicate billing.
 
 ## License
 

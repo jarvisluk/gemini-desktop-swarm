@@ -4,6 +4,22 @@
 
 将 Google Antigravity 原生 `/swarm` 的多 Agent 协作体验完整移植到 **Gemini Desktop 与 Gemini 网页端**（`gemini.google.com` / macOS / Mobile Tasks），支持 5–12+ 高并发原生子代理（Subagents）、文件持久化 `#seq` 共享消息板、独立 Verifier 交叉验收，以及在 **Canvas** 侧栏渲染的中英文双语交互式 Swarm 看板。
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/board-graph-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/board-zh-feed.png">
+    <img src="docs/assets/board-zh-feed.png" alt="Gemini Desktop Swarm 双语交互式看板" width="100%">
+  </picture>
+</p>
+
+<details>
+<summary>更多预览：英文概览视图 &amp; 暗色模式关系图回放（顶栏支持 EN / 中文一键切换）</summary>
+<p align="center">
+  <img src="docs/assets/board-overview-light.png" alt="Swarm Board 英文概览视图" width="49%">
+  <img src="docs/assets/board-graph-dark.png" alt="Swarm Board 暗色关系图回放" width="49%">
+</p>
+</details>
+
 ## 为什么做这个项目
 
 Antigravity 内置的 `/swarm` 插件强依赖引擎专属工具（`swarm`、`post_message`、`read_board`、`swarm_wait`）和本地 Node.js Sidecar 进程（`swarm_board`），无法直接安装到 Gemini Desktop。
@@ -97,6 +113,10 @@ python3 skills/swarm/scripts/render_board.py \
 
 open "$TMP_SWARM/swarm_board.html"
 ```
+
+## 相关项目
+
+- **[Pebble](https://github.com/jarvisluk/pebble)** — 本地优先的分布式多 Agent 编排器，通过纯 Go QUIC Mesh 与原生 macOS / iOS / Android / Web 客户端，零重复计费复用已有的 Claude Code、Codex、OpenCode、Antigravity 等 10 款 AI 编程工具订阅。
 
 ## 开源协议
 
